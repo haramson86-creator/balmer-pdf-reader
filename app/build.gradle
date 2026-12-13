@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+def version = new Properties()
+rootProject.file('version.properties').withInputStream { version.load(it) }
+android {
+    namespace 'com.lectorpdf.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.lectorpdf.app'
+        minSdk 24
+        targetSdk 35
+        versionCode version.versionCode as int
+        versionName version.versionName
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
