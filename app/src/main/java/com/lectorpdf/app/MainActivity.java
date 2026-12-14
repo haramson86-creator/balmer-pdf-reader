@@ -127,6 +127,7 @@ public class MainActivity extends Activity {
                     for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
                 }
                 PdfDoc doc = new PdfDoc(ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY));
+                Recents.add(this, name, "file".equals(uri.getScheme()) ? uri.getPath() : null, tmp);
                 runOnUiThread(() -> {
                     if (id != loadId) { doc.close(); return; }
                     title.setText(name);

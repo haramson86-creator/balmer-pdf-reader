@@ -52,7 +52,10 @@ public class LibraryActivity extends Activity {
     private EditText search;
     private TextView subtitle, empty, action;
     private int bg, card, fg, muted;
-    private boolean scanning;
+    private boolean scanning, recentTab;
+    private TextView tabAll, tabRecent, clear;
+    private static final String SHARE_URL =
+            "https://github.com/haramson86-creator/balmer-pdf-reader/releases/latest";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -98,6 +101,27 @@ public class LibraryActivity extends Activity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.topMargin = dp(16);
         header.addView(search, sp);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        tabAll = chip("Todos", v -> selectTab(false));
+        tabRecent = chip("Recientes", v -> selectTab(true));
+        TextView share = chip("Compartir app", v -> shareApp());
+        share.setTextColor(RED);
+        tabs.addView(tabAll);
+        tabs.addView(tabRecent);
+        tabs.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        tabs.addView(share);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.topMargin = dp(12);
+        header.addView(tabs, tp);
+        clear = text(14, RED);
+        clear.setText("Borrar historial");
+        clear.setPadding(dp(4), dp(10), dp(4), 0);
+        clear.setOnClickListener(v -> {
+            Recents.clear(this);
+            selectTab(true);
+        });
+        header.addView(clear);
         root.addView(header);
 
         FrameLayout body = new FrameLayout(this);
@@ -134,18 +158,69 @@ public class LibraryActivity extends Activity {
         body.addView(browse, bp);
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        styleTabs();
         if (state == null) Updater.check(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (hasAccess()) {
+        if (recentTab) {
+            filter();
+        } else if (hasAccess()) {
             scan();
         } else {
             all.clear();
             filter();
         }
+    }
+
+    private void selectTab(boolean recent) {
+        recentTab = recent;
+        styleTabs();
+        if (!recent && hasAccess() && all.isEmpty()) scan();
+        else filter();
+    }
+
+    private void styleTabs() {
+        for (TextView t : new TextView[]{tabAll, tabRecent}) {
+            boolean on = (t == tabRecent) == recentTab;
+            t.setBackground(ripple(on ? RED : card, 20));
+            t.setTextColor(on ? Color.WHITE : fg);
+        }
+    }
+
+    private TextView chip(String label, View.OnClickListener click) {
+        TextView t = text(14, fg);
+        t.setText(label);
+        t.setPadding(dp(16), dp(9), dp(16), dp(9));
+        t.setOnClickListener(click);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.rightMargin = dp(8);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    private void shareApp() {
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, "Prueba Balmer PDF Reader. Descarga el APK aquí: " + SHARE_URL),
+                "Compartir Balmer PDF Reader"));
+    }
+
+    private List<Doc> recentDocs() {
+        List<Doc> out = new ArrayList<>();
+        for (Recents.Entry e : Recents.list(this)) {
+            Doc d = new Doc();
+            d.path = e.path;
+            d.name = e.name;
+            d.folder = "Abierto";
+            d.key = normalize(e.name);
+            d.size = e.size;
+            d.date = e.time;
+            out.add(d);
+        }
+        return out;
     }
 
     private boolean hasAccess() {
@@ -231,23 +306,28 @@ public class LibraryActivity extends Activity {
     private void filter() {
         String[] words = normalize(search.getText().toString().trim()).split("\\s+");
         shown.clear();
+        List<Doc> source = recentTab ? recentDocs() : all;
         next:
-        for (Doc d : all) {
+        for (Doc d : source) {
             for (String w : words) if (!d.key.contains(w)) continue next;
             shown.add(d);
         }
         adapter.notifyDataSetChanged();
-        boolean access = hasAccess();
+        boolean access = recentTab || hasAccess();
         action.setVisibility(access ? View.GONE : View.VISIBLE);
         search.setVisibility(access ? View.VISIBLE : View.GONE);
+        clear.setVisibility(recentTab && !source.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean loading = !recentTab && scanning;
         if (!access) {
-            subtitle.setText("Balmer PDF Reader");
+            subtitle.setText("Lector PDF");
             empty.setText("Para mostrar y buscar tus PDF, la app necesita acceso a los archivos del teléfono.");
         } else {
-            subtitle.setText(scanning && all.isEmpty() ? "Buscando documentos…"
+            subtitle.setText(loading && source.isEmpty() ? "Buscando documentos…"
                     : shown.size() + (shown.size() == 1 ? " documento" : " documentos"));
-            empty.setText(scanning || !shown.isEmpty() ? ""
-                    : all.isEmpty() ? "No se encontraron PDF en el teléfono." : "Ningún PDF coincide con la búsqueda.");
+            empty.setText(loading || !shown.isEmpty() ? ""
+                    : !source.isEmpty() ? "Ningún PDF coincide con la búsqueda."
+                    : recentTab ? "Aún no has abierto ningún documento."
+                    : "No se encontraron PDF en el teléfono.");
         }
     }
 
