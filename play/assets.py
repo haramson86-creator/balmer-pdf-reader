@@ -1,0 +1,15 @@
+# Icono de 512 px y gráfico de funciones para la ficha de Google Play.
+from PIL import Image, ImageDraw, ImageFont
+fg = Image.open('app/src/main/res/drawable-nodpi/ic_foreground.png').convert('RGBA')
+icon = Image.new('RGBA', (432, 432), (234, 243, 251, 255))
+icon.alpha_composite(fg)
+icon = icon.crop((72, 72, 360, 360)).resize((512, 512), Image.LANCZOS)
+icon.save('play/icono-512.png')
+g = Image.new('RGB', (1024, 500), (3, 74, 134))
+g.paste(icon.resize((320, 320), Image.LANCZOS), (70, 90))
+d = ImageDraw.Draw(g)
+def font(n, s): return ImageFont.truetype('C:/Windows/Fonts/' + n, s)
+d.text((450, 150), 'Balmer', font=font('arialbd.ttf', 92), fill='white')
+d.text((450, 255), 'PDF Reader', font=font('arialbd.ttf', 62), fill=(252, 185, 10))
+d.text((452, 345), 'Tus documentos, a un toque', font=font('arial.ttf', 30), fill='white')
+g.save('play/grafico-1024x500.png')
