@@ -12,5 +12,5 @@ Lector de PDF para Android: lista y busca los documentos del teléfono, y aparec
 
 La app consulta la última publicación al abrirse y ofrece instalarla.
 
-**Firma:** el APK se firma con `~/.android/debug.keystore`. Guarda una copia privada de ese archivo:
-sin él, los teléfonos no podrán actualizar la app. No lo subas al repositorio.
+**Firma:** el APK se firma con la clave de `~/.balmer-keys`. Guarda una copia privada de esa carpeta:
+sin ella, los teléfonos no podrán actualizar la app. No la subas al repositorio.
